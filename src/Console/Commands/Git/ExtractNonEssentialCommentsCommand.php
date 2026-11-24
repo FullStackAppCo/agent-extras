@@ -136,7 +136,7 @@ class ExtractNonEssentialCommentsCommand extends Command
             $last = $token;
         }
 
-        return Collection::make($blocks)->map(fn (array $block): Collection => new Collection($block));
+        return Collection::make($blocks)->map(Collection::make(...));
     }
 
     protected function endLine(PhpToken $token): int
