@@ -1,6 +1,16 @@
 # Release Notes
 
-## [Unreleased](https://github.com/FullStackAppCo/agent-extras/compare/v0.2.0...main)
+## [Unreleased](https://github.com/FullStackAppCo/agent-extras/compare/v0.3.0...main)
+
+## [v0.3.0](https://github.com/FullStackAppCo/agent-extras/compare/v0.2.0...v0.3.0) - 2026-11-29
+
+* Added an agent review of the comments a commit adds by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/2
+* Denied agents skipping the git hooks by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/2
+* Failed the pre-commit hook when the comment review skill is missing by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/2
+* Reviewed only the comments a commit adds in the pre-commit hook by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/4
+* Defaulted the staged comment review to the staged PHP files by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/4
+* Pointed the package URLs at GitHub #1 by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/5
+* Moved CI from GitLab to GitHub Actions #1 by @jobyh in https://github.com/FullStackAppCo/agent-extras/pull/5
 
 ## [v0.2.0](https://github.com/FullStackAppCo/agent-extras/compare/v0.1.7...v0.2.0) - 2026-10-30
 
