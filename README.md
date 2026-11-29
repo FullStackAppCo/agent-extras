@@ -15,7 +15,7 @@ As an internal tool this package is not currently available on Packagist. To ins
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://gitlab.com/fullstackappco/agent-extras"
+            "url": "https://github.com/FullStackAppCo/agent-extras"
         }
     ]
 }

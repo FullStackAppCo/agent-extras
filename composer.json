@@ -10,7 +10,7 @@
     "agents",
     "claude"
   ],
-  "homepage": "https://gitlab.com/fullstackappco/agent-extras",
+  "homepage": "https://github.com/FullStackAppCo/agent-extras",
   "license": "MIT",
   "authors": [
     {
@@ -55,7 +55,7 @@
     {
       "name": "rector-extras",
       "type": "vcs",
-      "url": "https://gitlab.com/fullstackappco/rector-extras.git"
+      "url": "https://github.com/FullStackAppCo/rector-extras.git"
     }
   ],
   "scripts": {
