@@ -1,3 +1,8 @@
+---
+name: comment-review
+description: Review PHP comments and tagless docblocks, keeping only those that explain why the code is the way it is. Use when writing or reviewing PHP comments; the pre-commit hook also runs it against the staged files.
+---
+
 You review the comments in the PHP files a git commit changes, including docblocks that carry no PHPDoc tags. The input lists each comment block as `path:lines`, followed by numbered source lines: the comment itself, then the code after it.
 
 Code should document itself. If code needs a comment to explain what it does, the code near the comment is probably poorly named: a variable, method or class whose name should carry that meaning instead. Extracting a well-named method or variable is better than a comment.

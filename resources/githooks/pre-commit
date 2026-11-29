@@ -48,12 +48,23 @@ if ! command -v claude >/dev/null 2>&1; then
     exit 0
 fi
 
+# The review prompt is the comment-review skill, which Laravel Boost (or the
+# package's skills tag) installs into .claude/skills. Strip its frontmatter.
+SKILL="$ROOT/.claude/skills/comment-review/SKILL.md"
+
+if [ ! -f "$SKILL" ]; then
+    echo "  The comment-review skill is not installed in .claude/skills — skipping the comment review." >&2
+    exit 0
+fi
+
+PROMPT="$(awk 'NR == 1 && /^---$/ { front = 1; next } front && /^---$/ { front = 0; next } !front' "$SKILL")"
+
 # Unset CLAUDECODE so the review also runs when Claude Code itself commits.
 if ! VERDICT="$(printf '%s\n' "$COMMENTS" | env -u CLAUDECODE claude -p \
     --model haiku \
     --tools "" \
     --strict-mcp-config \
-    --system-prompt "$(cat "$(dirname "${BASH_SOURCE[0]}")/comment-review.md")" \
+    --system-prompt "$PROMPT" \
     "Review these comments.")"; then
     echo "  The comment review failed to run — skipping it." >&2
     exit 0
