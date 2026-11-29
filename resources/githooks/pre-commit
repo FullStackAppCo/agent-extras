@@ -51,8 +51,9 @@ fi
 # The comment-review skill is installed into .claude/skills by Laravel Boost or
 # the package's skills tag.
 if [ ! -f "$ROOT/.claude/skills/comment-review/SKILL.md" ]; then
-    echo "  The comment-review skill is not installed in .claude/skills — skipping the comment review." >&2
-    exit 0
+    echo "The comment-review skill is missing from .claude/skills." >&2
+    echo "Publish the package's skills with \`php artisan vendor:publish --tag=skills\` (or \`php artisan boost:update\` in a Laravel app), then commit again." >&2
+    exit 1
 fi
 
 # Unset CLAUDECODE so the review also runs when Claude Code itself commits.
