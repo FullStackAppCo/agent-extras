@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Console\Commands\Git;
+
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class ExtractNonEssentialCommentsCommandTest extends TestCase
+{
+    protected string $path;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->path = tempnam(sys_get_temp_dir(), 'comments');
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->path);
+
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function it_lists_the_comments_with_the_code_after_them(): void
+    {
+        file_put_contents($this->path, <<<'PHP'
+            <?php
+
+            $a = 1;
+            // Loop over the items
+            // and add them up
+            $b = 2;
+            PHP);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => [$this->path]])
+            ->expectsOutputToContain("{$this->path}:4-5")
+            ->expectsOutputToContain('4 | // Loop over the items')
+            ->expectsOutputToContain('6 | $b = 2;')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_ignores_docblocks_with_phpdoc_tags_and_tool_directives(): void
+    {
+        file_put_contents($this->path, <<<'PHP'
+            <?php
+
+            /**
+             * A docblock.
+             *
+             * @return void
+             */
+            function foo(): void {}
+            /** {@inheritDoc} */
+            function bar(): void {}
+            // @phpstan-ignore-next-line
+            $a = foo();
+            /* phpcs:ignore */
+            $b = 2;
+            PHP);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => [$this->path]])
+            ->doesntExpectOutputToContain($this->path)
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_lists_docblocks_without_phpdoc_tags(): void
+    {
+        file_put_contents($this->path, <<<'PHP'
+            <?php
+
+            /**
+             * Get the user.
+             */
+            function getUser(): void {}
+            PHP);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => [$this->path]])
+            ->expectsOutputToContain("{$this->path}:3-5")
+            ->expectsOutputToContain('4 |  * Get the user.')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_splits_comments_separated_by_code_into_blocks(): void
+    {
+        file_put_contents($this->path, <<<'PHP'
+            <?php
+
+            // First
+            $a = 1;
+            // Second
+            $b = 2;
+            PHP);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => [$this->path]])
+            ->expectsOutputToContain("{$this->path}:3")
+            ->expectsOutputToContain("{$this->path}:5")
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_skips_missing_files(): void
+    {
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => ['missing/Foo.php']])
+            ->doesntExpectOutputToContain('missing/Foo.php')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_handles_windows_line_endings(): void
+    {
+        file_put_contents($this->path, "<?php\r\n\r\n/*\r\n * One\r\n */\r\n// Two\r\n\$a = 1;\r\n");
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => [$this->path]])
+            ->expectsOutputToContain("{$this->path}:3-6")
+            ->expectsOutputToContain('7 | $a = 1;')
+            ->assertSuccessful();
+    }
+}

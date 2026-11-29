@@ -56,7 +56,7 @@ It makes the following changes to the project:
 - Adds the `vcs` repository entry for `fsac/rector-extras`, the FSAC Rector rules, which is not available on Packagist.
 - Requires `phpunit/phpunit`, `larastan/larastan`, `laravel/pint`, `rector/rector` and `fsac/rector-extras` as dev dependencies, skipping any already present.
 - Publishes a `phpstan.neon` and a `rector.php` covering the project's directories: `app`, `bootstrap`, `config`, `database`, `routes` and `tests` in a Laravel application, otherwise `app` (Laravel Zero) or `src` (a package) and `tests`. Existing files are left alone. Pint and PHPUnit use the configuration a Laravel application already ships with. The same files can be published on their own with `php artisan vendor:publish --tag=config`.
-- Copies the FSAC Claude Code skills (`branch`, `commit`, `release` and `tag`) into `.claude/skills` when the project is not a Laravel application, where Laravel Boost is not available to install them, and appends `@php artisan vendor:publish --tag=skills --force` to `post-update-cmd` so they are republished on every `composer update` (through the Laravel Zero binary where there is one). The install leaves existing skills alone, but the republish overwrites them, as it does the git hooks.
+- Copies the FSAC Claude Code skills (`branch`, `comment-review`, `commit`, `release` and `tag`) into `.claude/skills` when the project is not a Laravel application, where Laravel Boost is not available to install them, and appends `@php artisan vendor:publish --tag=skills --force` to `post-update-cmd` so they are republished on every `composer update` (through the Laravel Zero binary where there is one). The install leaves existing skills alone, but the republish overwrites them, as it does the git hooks.
 - Publishes the git hooks into `.githooks` and points git's `core.hooksPath` at them.
 - Appends the `post-install-cmd` and `post-update-cmd` entries described under [Git hooks](#git-hooks), which enable the hooks on every `composer install` and republish them on every `composer update`. Entries the events already list are left alone.
 
@@ -76,7 +76,7 @@ To publish only this package's hooks, scope the command to its provider:
 php artisan vendor:publish --provider="FullStackAppCo\AgentExtras\ServiceProvider" --tag=githooks
 ```
 
-- `pre-commit` runs the `refactor` and `format` composer scripts against the staged PHP files, re-stages them, then runs `check-psr4` and `analyze`. It relies on the scripts `agent-extras:install` adds.
+- `pre-commit` runs the `refactor` and `format` composer scripts against the staged PHP files, re-stages them, then runs `check-psr4` and `analyze`. It relies on the scripts `agent-extras:install` adds. Finally it reviews the comments in the staged files, including docblocks with no PHPDoc tags: `agent-extras:nonessential-comments` lists them with the code that follows, and Claude Code (`claude -p` with Haiku) runs the `comment-review` skill against them, failing the commit for comments that narrate the code rather than explain it. Tool directives such as `@phpstan-ignore` and `phpcs:` are exempt. The review is skipped, with a warning, when Claude Code is not installed or the review cannot run, the hook fails when the `comment-review` skill has not been published to `.claude/skills`, and `git commit --no-verify` skips it along with the rest of the hook.
 - `commit-msg` runs `agent-extras:format-commit-message` against the message file.
 - `pre-push` runs `agent-extras:validate-branch` and `agent-extras:validate-tag` for each ref being pushed, or for the current branch and all local tags when run manually from a terminal.
 - `lib.sh` is a shared helper the hooks source to run the commands via Herd, Sail or the host PHP. It runs them through `artisan`, or, in a Laravel Zero app, through the binary `composer.json` lists under `bin` (`application` unless the app was renamed).
@@ -113,6 +113,10 @@ Validates a branch name against the branch naming convention: terse kebab-case w
 ### `agent-extras:validate-tag [tag]`
 
 Validates a tag name against the tag naming convention: a `v`-prefixed semantic version with no leading zeros or suffixes (e.g. `v1.4.2`). With no argument it validates every local tag.
+
+### `agent-extras:nonessential-comments <paths...>`
+
+Takes the paths of PHP files and lists the comments in each, including docblocks that carry no PHPDoc tags such as `@param` or `{@inheritDoc}`, grouping comments on consecutive lines into blocks and showing each block's line numbers with the few lines of code that follow it. Comments that are tool directives, such as `@phpstan-ignore` or `phpcs:ignore`, are left out. It prints nothing when the files have no such comments. Missing paths are skipped.
 
 ### `agent-extras:format-commit-message <file>`
 

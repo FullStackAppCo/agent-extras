@@ -35,3 +35,70 @@ composer check-psr4
 
 echo "→ analyze"
 composer analyze
+
+echo "→ comment review"
+COMMENTS="$(artisan agent-extras:nonessential-comments "${STAGED_FILES[@]}")"
+
+if [ -z "$COMMENTS" ]; then
+    exit 0
+fi
+
+if ! command -v claude >/dev/null 2>&1; then
+    echo "  Claude Code is not installed — skipping the comment review." >&2
+    exit 0
+fi
+
+if [ ! -f "$ROOT/.claude/skills/comment-review/SKILL.md" ]; then
+    echo "The comment-review skill is missing from .claude/skills." >&2
+    echo "Publish the package's skills with \`php artisan boost:update\`, then commit again." >&2
+    exit 1
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+    echo "  jq is not installed — skipping the comment review." >&2
+    exit 0
+fi
+
+REVIEW_SCHEMA='{
+    "type": "object",
+    "properties": {
+        "rejected": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "location": {"type": "string"},
+                    "reason": {"type": "string"}
+                },
+                "required": ["location", "reason"],
+                "additionalProperties": false
+            }
+        }
+    },
+    "required": ["rejected"],
+    "additionalProperties": false
+}'
+
+if ! REVIEW="$(printf '%s\n' "$COMMENTS" | claude -p \
+    --model haiku \
+    --tools "" \
+    --strict-mcp-config \
+    --output-format json \
+    --json-schema "$REVIEW_SCHEMA" \
+    "/comment-review Review these comments.")"; then
+    echo "  The comment review failed to run — skipping it." >&2
+    exit 0
+fi
+
+if ! REJECTED="$(printf '%s\n' "$REVIEW" | jq -er \
+    '.structured_output.rejected | arrays | map("\(.location): \(.reason)") | join("\n")')"; then
+    echo "  The comment review gave an unexpected reply — skipping it." >&2
+    exit 0
+fi
+
+if [ -n "$REJECTED" ]; then
+    echo "Comment review failed: these comments add little value." >&2
+    printf '%s\n' "$REJECTED" >&2
+    echo "Remove them, or rewrite them to explain why the code is the way it is, then commit again." >&2
+    exit 1
+fi
