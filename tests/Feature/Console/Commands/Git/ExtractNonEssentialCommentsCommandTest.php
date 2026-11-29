@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Console\Commands\Git;
 
+use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -121,6 +122,86 @@ class ExtractNonEssentialCommentsCommandTest extends TestCase
         $this->artisan('agent-extras:nonessential-comments', ['paths' => [$this->path]])
             ->expectsOutputToContain("{$this->path}:3-6")
             ->expectsOutputToContain('7 | $a = 1;')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_lists_only_the_comments_on_added_lines_when_staged(): void
+    {
+        Process::fake([
+            '*git*show*' => Process::result(<<<'PHP'
+                <?php
+
+                // Old comment
+                $a = 1;
+                // New comment
+                $b = 2;
+                PHP),
+            '*git*diff*--cached*' => Process::result("@@ -4,0 +5 @@\n+// New comment\n"),
+        ]);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => ['src/Foo.php'], '--staged' => true])
+            ->expectsOutputToContain('src/Foo.php:5')
+            ->doesntExpectOutputToContain('src/Foo.php:3')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_lists_a_block_when_any_of_its_lines_are_added_when_staged(): void
+    {
+        Process::fake([
+            '*git*show*' => Process::result(<<<'PHP'
+                <?php
+
+                // First line
+                // Second line
+                $a = 1;
+                PHP),
+            '*git*diff*--cached*' => Process::result("@@ -3,2 +3,2 @@\n-// First\n-// Second\n+// First line\n+// Second line\n"),
+        ]);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => ['src/Foo.php'], '--staged' => true])
+            ->expectsOutputToContain('src/Foo.php:3-4')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_ignores_hunks_that_only_remove_lines_when_staged(): void
+    {
+        Process::fake([
+            '*git*show*' => Process::result("<?php\n\n// Kept\n\$a = 1;\n"),
+            '*git*diff*--cached*' => Process::result("@@ -3,1 +2,0 @@\n-\$b = 2;\n"),
+        ]);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => ['src/Foo.php'], '--staged' => true])
+            ->doesntExpectOutputToContain('src/Foo.php')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_reads_the_staged_version_of_the_file_when_staged(): void
+    {
+        Process::fake([
+            '*git*show*' => Process::result("<?php\n\n// Staged\n\$a = 1;\n"),
+            '*git*diff*--cached*' => Process::result("@@ -0,0 +1,4 @@\n"),
+        ]);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => ['src/Foo.php'], '--staged' => true])
+            ->expectsOutputToContain('3 | // Staged')
+            ->assertSuccessful();
+
+        Process::assertRan(fn ($process): bool => $process->command === ['git', 'show', ':./src/Foo.php']);
+    }
+
+    #[Test]
+    public function it_skips_files_that_are_not_staged_when_staged(): void
+    {
+        Process::fake([
+            '*git*show*' => Process::result('', 'fatal: path not in the index', 128),
+        ]);
+
+        $this->artisan('agent-extras:nonessential-comments', ['paths' => ['src/Foo.php'], '--staged' => true])
+            ->doesntExpectOutputToContain('src/Foo.php')
             ->assertSuccessful();
     }
 }

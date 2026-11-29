@@ -6,6 +6,7 @@ namespace FullStackAppCo\AgentExtras\Console\Commands\Git;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use PhpToken;
 
@@ -18,7 +19,8 @@ class ExtractNonEssentialCommentsCommand extends Command
     protected const int CONTEXT_LINES = 3;
 
     protected $signature = 'agent-extras:nonessential-comments
-        {paths* : The PHP files to inspect}';
+        {paths* : The PHP files to inspect}
+        {--staged : Inspect the staged version of each file, listing only the comments on lines the commit adds}';
 
     protected $description = 'List the comments and tagless docblocks in the given files, with the code after them.';
 
@@ -42,15 +44,58 @@ class ExtractNonEssentialCommentsCommand extends Command
      */
     protected function report(string $path): Collection
     {
-        if (! is_file($path)) {
+        $source = $this->option('staged') ? $this->stagedSource($path) : $this->workingSource($path);
+
+        if ($source === null) {
             return new Collection;
         }
 
-        $source = (string) file_get_contents($path);
         $lines = Str::of($source)->explode("\n")->all();
+        $added = $this->option('staged') ? $this->addedLines($path) : null;
 
         return $this->blocks($source)
+            ->filter(fn (Collection $block): bool => $added === null || $this->touches($block, $added))
             ->map(fn (Collection $block): string => $this->render($path, $block, $lines));
+    }
+
+    protected function workingSource(string $path): ?string
+    {
+        return is_file($path) ? (string) file_get_contents($path) : null;
+    }
+
+    protected function stagedSource(string $path): ?string
+    {
+        $result = Process::run(['git', 'show', ":./{$path}"]);
+
+        return $result->successful() ? $result->output() : null;
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    protected function addedLines(string $path): Collection
+    {
+        $diff = Process::run(['git', 'diff', '--cached', '--unified=0', '--no-color', '--', $path])->output();
+
+        preg_match_all('/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/m', $diff, $hunks, PREG_SET_ORDER);
+
+        return Collection::make($hunks)->flatMap(function (array $hunk): array {
+            $count = isset($hunk[2]) && $hunk[2] !== '' ? (int) $hunk[2] : 1;
+
+            return $count > 0 ? range((int) $hunk[1], (int) $hunk[1] + $count - 1) : [];
+        });
+    }
+
+    /**
+     * @param  Collection<int, PhpToken>  $block
+     * @param  Collection<int, int>  $added
+     */
+    protected function touches(Collection $block, Collection $added): bool
+    {
+        $start = $block->first()->line;
+        $end = $this->endLine($block->last());
+
+        return $added->contains(fn (int $line): bool => $line >= $start && $line <= $end);
     }
 
     protected function isComment(PhpToken $token): bool
