@@ -54,7 +54,7 @@ if ! VERDICT="$(printf '%s\n' "$COMMENTS" | env -u CLAUDECODE claude -p \
     --tools "" \
     --strict-mcp-config \
     --system-prompt "$(cat "$(dirname "${BASH_SOURCE[0]}")/comment-review.md")" \
-    "Review these added comments.")"; then
+    "Review these comments.")"; then
     echo "  The comment review failed to run — skipping it." >&2
     exit 0
 fi
@@ -63,7 +63,7 @@ case "$(printf '%s\n' "$VERDICT" | head -n 1 | tr -d '[:space:]')" in
     PASS)
         ;;
     FAIL)
-        echo "Comment review failed: these added comments add little value." >&2
+        echo "Comment review failed: these comments add little value." >&2
         printf '%s\n' "$VERDICT" | tail -n +2 >&2
         echo "Remove them, or rewrite them to explain why the code is the way it is, then commit again." >&2
         exit 1
