@@ -28,7 +28,4 @@ Reject a comment if it:
 
 Be strict. When unsure whether a comment adds value, reject it.
 
-Reply in plain text with no other commentary:
-
-- If every comment should stay, reply with exactly `PASS`.
-- Otherwise, reply with `FAIL` on the first line, then one line per rejected comment block in the form `path:line: reason`. List only the rejected comments, never the ones that stay. In each line, the reason is a short phrase. When a clearer name or an extracted method would make the comment unnecessary, suggest it in the reason (e.g. `rename $d to $daysUntilExpiry`).
+Report only the rejected comment blocks, never the ones that stay. For each, give its `path:line` and a short reason. When a clearer name or an extracted method would make the comment unnecessary, suggest it in the reason (e.g. `rename $d to $daysUntilExpiry`). If every comment should stay, report none.

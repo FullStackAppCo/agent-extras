@@ -54,25 +54,51 @@ if [ ! -f "$ROOT/.claude/skills/comment-review/SKILL.md" ]; then
     exit 1
 fi
 
-if ! VERDICT="$(printf '%s\n' "$COMMENTS" | claude -p \
+if ! command -v jq >/dev/null 2>&1; then
+    echo "  jq is not installed — skipping the comment review." >&2
+    exit 0
+fi
+
+REVIEW_SCHEMA='{
+    "type": "object",
+    "properties": {
+        "rejected": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "location": {"type": "string"},
+                    "reason": {"type": "string"}
+                },
+                "required": ["location", "reason"],
+                "additionalProperties": false
+            }
+        }
+    },
+    "required": ["rejected"],
+    "additionalProperties": false
+}'
+
+if ! REVIEW="$(printf '%s\n' "$COMMENTS" | claude -p \
     --model haiku \
     --tools "" \
     --strict-mcp-config \
+    --output-format json \
+    --json-schema "$REVIEW_SCHEMA" \
     "/comment-review Review these comments.")"; then
     echo "  The comment review failed to run — skipping it." >&2
     exit 0
 fi
 
-case "$(printf '%s\n' "$VERDICT" | head -n 1 | tr -d '[:space:]')" in
-    PASS)
-        ;;
-    FAIL)
-        echo "Comment review failed: these comments add little value." >&2
-        printf '%s\n' "$VERDICT" | tail -n +2 >&2
-        echo "Remove them, or rewrite them to explain why the code is the way it is, then commit again." >&2
-        exit 1
-        ;;
-    *)
-        echo "  The comment review gave an unexpected reply — skipping it." >&2
-        ;;
-esac
+if ! REJECTED="$(printf '%s\n' "$REVIEW" | jq -er \
+    '.structured_output.rejected | arrays | map("\(.location): \(.reason)") | join("\n")')"; then
+    echo "  The comment review gave an unexpected reply — skipping it." >&2
+    exit 0
+fi
+
+if [ -n "$REJECTED" ]; then
+    echo "Comment review failed: these comments add little value." >&2
+    printf '%s\n' "$REJECTED" >&2
+    echo "Remove them, or rewrite them to explain why the code is the way it is, then commit again." >&2
+    exit 1
+fi
