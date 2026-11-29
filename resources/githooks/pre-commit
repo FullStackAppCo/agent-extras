@@ -56,8 +56,7 @@ if [ ! -f "$ROOT/.claude/skills/comment-review/SKILL.md" ]; then
     exit 1
 fi
 
-# Unset CLAUDECODE so the review also runs when Claude Code itself commits.
-if ! VERDICT="$(printf '%s\n' "$COMMENTS" | env -u CLAUDECODE claude -p \
+if ! VERDICT="$(printf '%s\n' "$COMMENTS" | claude -p \
     --model haiku \
     --tools "" \
     --strict-mcp-config \
