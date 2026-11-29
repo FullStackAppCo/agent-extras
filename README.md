@@ -114,11 +114,11 @@ Validates a branch name against the branch naming convention: terse kebab-case w
 
 Validates a tag name against the tag naming convention: a `v`-prefixed semantic version with no leading zeros or suffixes (e.g. `v1.4.2`). With no argument it validates every local tag.
 
-### `agent-extras:nonessential-comments [--staged] <paths...>`
+### `agent-extras:nonessential-comments [--staged] [paths...]`
 
 Takes the paths of PHP files and lists the comments in each, including docblocks that carry no PHPDoc tags such as `@param` or `{@inheritDoc}`, grouping comments on consecutive lines into blocks and showing each block's line numbers with the few lines of code that follow it. Comments that are tool directives, such as `@phpstan-ignore` or `phpcs:ignore`, are left out. It prints nothing when the files have no such comments. Missing paths are skipped.
 
-By default it lists every comment in each file, for cleaning up existing code. With `--staged` it reads the staged version of each file and lists only the blocks that include a line the commit adds, skipping paths that are not staged. The pre-commit hook uses this.
+By default it lists every comment in each file, for cleaning up existing code. With `--staged` it reads the staged version of each file and lists only the blocks that include a line the commit adds, skipping paths that are not staged. With `--staged` the paths are optional and default to the staged PHP files, which is how the pre-commit hook runs it. Without `--staged` at least one path is required.
 
 ### `agent-extras:format-commit-message <file>`
 

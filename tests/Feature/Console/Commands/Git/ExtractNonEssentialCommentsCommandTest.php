@@ -204,4 +204,30 @@ class ExtractNonEssentialCommentsCommandTest extends TestCase
             ->doesntExpectOutputToContain('src/Foo.php')
             ->assertSuccessful();
     }
+
+    #[Test]
+    public function it_inspects_the_staged_php_files_when_staged_without_paths(): void
+    {
+        Process::fake([
+            '*git*diff*--name-only*' => Process::result("src/Foo.php\nsrc/Bar.php\n"),
+            '*git*show*Foo.php*' => Process::result("<?php\n\n// Foo comment\n\$a = 1;\n"),
+            '*git*show*Bar.php*' => Process::result("<?php\n\n// Bar comment\n\$a = 1;\n"),
+            '*git*diff*--cached*' => Process::result("@@ -0,0 +1,4 @@\n"),
+        ]);
+
+        $this->artisan('agent-extras:nonessential-comments', ['--staged' => true])
+            ->expectsOutputToContain('src/Foo.php:3')
+            ->expectsOutputToContain('src/Bar.php:3')
+            ->assertSuccessful();
+
+        Process::assertRan(fn ($process): bool => $process->command === ['git', 'diff', '--cached', '--name-only', '--relative', '--diff-filter=ACM', '--', '*.php']);
+    }
+
+    #[Test]
+    public function it_fails_without_paths_when_not_staged(): void
+    {
+        $this->artisan('agent-extras:nonessential-comments')
+            ->expectsOutputToContain('Pass the PHP files to inspect, or --staged to inspect the staged PHP files.')
+            ->assertFailed();
+    }
 }

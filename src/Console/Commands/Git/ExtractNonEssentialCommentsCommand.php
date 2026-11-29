@@ -19,14 +19,26 @@ class ExtractNonEssentialCommentsCommand extends Command
     protected const int CONTEXT_LINES = 3;
 
     protected $signature = 'agent-extras:nonessential-comments
-        {paths* : The PHP files to inspect}
+        {paths?* : The PHP files to inspect, defaulting to the staged PHP files with --staged}
         {--staged : Inspect the staged version of each file, listing only the comments on lines the commit adds}';
 
     protected $description = 'List the comments and tagless docblocks in the given files, with the code after them.';
 
     public function handle(): int
     {
-        Collection::make($this->argument('paths'))
+        $paths = Collection::make($this->argument('paths'));
+
+        if ($paths->isEmpty() && ! $this->option('staged')) {
+            $this->error('Pass the PHP files to inspect, or --staged to inspect the staged PHP files.');
+
+            return self::FAILURE;
+        }
+
+        if ($paths->isEmpty()) {
+            $paths = $this->stagedPaths();
+        }
+
+        $paths
             ->flatMap(fn (string $path): Collection => $this->report($path))
             ->each(function (string $block, int $index): void {
                 if ($index > 0) {
@@ -56,6 +68,16 @@ class ExtractNonEssentialCommentsCommand extends Command
         return $this->blocks($source)
             ->filter(fn (Collection $block): bool => $added === null || $this->touches($block, $added))
             ->map(fn (Collection $block): string => $this->render($path, $block, $lines));
+    }
+
+    /**
+     * @return Collection<int, non-falsy-string>
+     */
+    protected function stagedPaths(): Collection
+    {
+        $output = Process::run(['git', 'diff', '--cached', '--name-only', '--relative', '--diff-filter=ACM', '--', '*.php'])->output();
+
+        return Str::of($output)->explode("\n")->filter()->values();
     }
 
     protected function workingSource(string $path): ?string
