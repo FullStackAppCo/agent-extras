@@ -102,7 +102,7 @@ class InstallCommand extends Command
     protected function addRepositories(array $composer): array
     {
         $manager = new RepositoryManager($composer);
-        $url = 'https://gitlab.com/fullstackappco/rector-extras.git';
+        $url = 'https://github.com/FullStackAppCo/rector-extras.git';
 
         if ($manager->has($url)) {
             return $composer;

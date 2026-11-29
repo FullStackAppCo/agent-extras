@@ -249,7 +249,7 @@ class InstallCommandTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame(
-            [['name' => 'rector-extras', 'type' => 'vcs', 'url' => 'https://gitlab.com/fullstackappco/rector-extras.git']],
+            [['name' => 'rector-extras', 'type' => 'vcs', 'url' => 'https://github.com/FullStackAppCo/rector-extras.git']],
             $this->readComposer('repositories'),
         );
     }
@@ -261,7 +261,7 @@ class InstallCommandTest extends TestCase
 
         Process::fake(function (): FakeProcessResult {
             $this->assertSame(
-                [['name' => 'rector-extras', 'type' => 'vcs', 'url' => 'https://gitlab.com/fullstackappco/rector-extras.git']],
+                [['name' => 'rector-extras', 'type' => 'vcs', 'url' => 'https://github.com/FullStackAppCo/rector-extras.git']],
                 $this->readComposer('repositories'),
             );
 
@@ -277,8 +277,8 @@ class InstallCommandTest extends TestCase
     public function it_keeps_an_existing_rector_extras_repository(): void
     {
         $this->writeComposer(['repositories' => [
-            ['type' => 'vcs', 'url' => 'https://gitlab.com/fullstackappco/agent-extras.git'],
-            ['type' => 'vcs', 'url' => 'https://gitlab.com/fullstackappco/rector-extras'],
+            ['type' => 'vcs', 'url' => 'https://github.com/FullStackAppCo/agent-extras.git'],
+            ['type' => 'vcs', 'url' => 'https://github.com/FullStackAppCo/rector-extras'],
         ]]);
 
         $this->artisan('agent-extras:install')
