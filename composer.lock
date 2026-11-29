@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b9c9b00396475bad01ca97280ee74cc6",
+    "content-hash": "5cdac66febe733b384aa9a57d3e9fcaa",
     "packages": [
         {
             "name": "brick/math",
@@ -6054,12 +6054,12 @@
             "version": "0.1.5",
             "source": {
                 "type": "git",
-                "url": "https://gitlab.com/fullstackappco/rector-extras.git",
+                "url": "https://github.com/FullStackAppCo/rector-extras.git",
                 "reference": "ab7973d920f87dd3dbd84a509f15f4d5f86ba9f4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://gitlab.com/api/v4/projects/fullstackappco%2Frector-extras/repository/archive.zip?sha=ab7973d920f87dd3dbd84a509f15f4d5f86ba9f4",
+                "url": "https://api.github.com/repos/FullStackAppCo/rector-extras/zipball/ab7973d920f87dd3dbd84a509f15f4d5f86ba9f4",
                 "reference": "ab7973d920f87dd3dbd84a509f15f4d5f86ba9f4",
                 "shasum": ""
             },
@@ -6128,7 +6128,8 @@
                 "rector"
             ],
             "support": {
-                "source": "https://gitlab.com/fullstackappco/rector-extras/-/tree/v0.1.5"
+                "source": "https://github.com/FullStackAppCo/rector-extras/tree/v0.1.5",
+                "issues": "https://github.com/FullStackAppCo/rector-extras/issues"
             },
             "time": "2026-10-26T12:48:09+00:00"
         },
@@ -9409,5 +9410,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
